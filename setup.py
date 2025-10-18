@@ -22,10 +22,9 @@ setup(
     packages=find_packages(exclude=['contrib', 'docs', 'tests', 'examples']),
     include_package_data=True,
     install_requires=[
-        'numpy>=1.18.5',
-        'pandas>=1.0.4',
-        'datetime>=4.3',
-        'bokeh>=2.0.2',
+        'numpy>=1.24.0',
+        'pandas>=2.0.0',
+        'bokeh>=3.0.0',
         'colour>=0.1.5',
     ]
 )
