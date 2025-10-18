@@ -428,7 +428,7 @@ def _mark_duplicates(trends_df, candlestick_data, trend_type, config):
 
   # 2D clustering last price and slope to find closely related trendlines
   for i in range(0, len(trends_df)):
-    best_matching_idx = -1
+    matching_indices = []
     row_i = trends_df.iloc[i]
     row_last_price = row_i['price_at_last_date']
     row_slope_angle = row_i['slope']
@@ -446,33 +446,53 @@ def _mark_duplicates(trends_df, candlestick_data, trend_type, config):
       slope_angle_diff = abs(row_slope_angle - sec_row_slope_angle)
 
       # We determine that row i and row j are a good match for same group
-      if ((price_diff < duplicate_grouping_threshold_last_price) and (slope_angle_diff < duplicate_grouping_threshold_slope)) \
+      # Add small epsilon for floating point comparison tolerance
+      epsilon = 1e-9
+      if ((price_diff <= duplicate_grouping_threshold_last_price + epsilon) and (slope_angle_diff <= duplicate_grouping_threshold_slope + epsilon)) \
           and (i_is_breakout == j_is_breakout):
-        best_matching_idx = j
-        break
+        matching_indices.append(j)
 
-    if(best_matching_idx != -1):
+    if len(matching_indices) > 0:
       this_row = row_i
-      best_matching_row = trends_df.iloc[best_matching_idx]
-
       this_row_group = this_row['duplicate_group_id']
-      best_matching_row_group = best_matching_row['duplicate_group_id']
-
-      group_id_for_pair = best_matching_row_group if best_matching_row_group is not None else group_idx
-
-      if best_matching_row_group == None:
-        trends_df.loc[best_matching_row.name, 'duplicate_group_id'] = group_id_for_pair
-
-      if this_row_group == None:
+      
+      # Collect all group IDs from matching rows
+      matching_groups = set()
+      for j in matching_indices:
+        matching_row = trends_df.iloc[j]
+        if matching_row['duplicate_group_id'] is not None:
+          matching_groups.add(matching_row['duplicate_group_id'])
+      
+      # Determine the group ID to use
+      if len(matching_groups) > 0:
+        group_id_for_pair = min(matching_groups)  # Use the smallest group ID
+      else:
+        group_id_for_pair = group_idx
+      
+      # Assign group ID to all matching rows and merge their groups
+      for j in matching_indices:
+        matching_row = trends_df.iloc[j]
+        old_group = matching_row['duplicate_group_id']
+        trends_df.loc[matching_row.name, 'duplicate_group_id'] = group_id_for_pair
+        
+        # Merge: update all rows with the old group to the new group
+        if old_group is not None and old_group != group_id_for_pair:
+          for k in range(0, len(trends_df)):
+            if trends_df.iloc[k]['duplicate_group_id'] == old_group:
+              trends_df.loc[trends_df.iloc[k].name, 'duplicate_group_id'] = group_id_for_pair
+      
+      # Assign group ID to current row
+      if this_row_group is None:
         trends_df.loc[this_row.name, 'duplicate_group_id'] = group_id_for_pair
       else:
+        # Merge: update all rows with this_row_group to group_id_for_pair
         for k in range(0, len(trends_df)):
-          row_k = trends_df.iloc[k]
-          if row_k['duplicate_group_id'] == this_row_group:
-            trends_df.loc[row_k.name, 'duplicate_group_id'] = group_id_for_pair
+          if trends_df.iloc[k]['duplicate_group_id'] == this_row_group:
+            trends_df.loc[trends_df.iloc[k].name, 'duplicate_group_id'] = group_id_for_pair
 
     else:
-      trends_df.loc[row_i.name, 'duplicate_group_id'] = group_idx
+      if row_i['duplicate_group_id'] is None:
+        trends_df.loc[row_i.name, 'duplicate_group_id'] = group_idx
     group_idx += 1
   
   # For all the duplicate groups found, mark best for each group

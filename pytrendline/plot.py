@@ -103,7 +103,7 @@ class TrendlineFigure():
     if self.is_breakout:
       last_date_index = self.breakout_index + 0.05
       last_date_trendline_price = m * last_date_index + b
-      p.x([last_date_index], [last_date_trendline_price], line_width=3, size=10, color="red", alpha=0.8)
+      p.scatter([last_date_index], [last_date_trendline_price], marker='x', size=10, color="red", alpha=0.8)
     else:
       last_date_index = len(candles_df) - 1
 
@@ -146,7 +146,7 @@ class TrendlineFigure():
       p.add_layout(label)
 
     # Mark points that make up trendline
-    p.square(pt_set_x, tl_vals_at_x, size=12, color=color, alpha=0.5)
+    p.scatter(pt_set_x, tl_vals_at_x, marker='square', size=12, color=color, alpha=0.5)
 
     # Mark global maxs or mins
     for date in self.global_maxs_or_mins:
@@ -225,7 +225,7 @@ def _highlight_pivots(p, pivots_indexes, col, candles_df):
     pivot_y_val = candles_df.iloc[pivot_idx][col]
     pivots_x_vals.append(pivot_panda_ts)
     pivots_y_vals.append(pivot_y_val)
-  p.diamond(pivots_x_vals, pivots_y_vals, size=20, line_color="green", fill_alpha=0.1, alpha=0.5)
+  p.scatter(pivots_x_vals, pivots_y_vals, marker='diamond', size=20, line_color="green", fill_alpha=0.1, alpha=0.5)
 
 def plot_graph_bokeh(results):
   candlestick_data = results["candlestick_data"]
